@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
@@ -38,6 +39,9 @@ sesquilinear form on a space without a chosen norm.
 * `LinearMap.IsPosDef.comp_compl₂`, `LinearMap.IsPosDef.smul`: pullbacks along injective
   linear maps and positive multiples of positive definite forms are positive definite.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
+* `LinearMap.PairingSpace.norm_equiv`: the norm is `x ↦ √(re P(x, x))`.
+* `LinearMap.BilinForm.IsSymm.isPosDef`: a symmetric real bilinear form with positive definite
+  quadratic form is positive definite in the sense of this file.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
 * `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
@@ -86,6 +90,15 @@ theorem _root_.ContinuousLinearMap.isPosDef_toLinearMap₁₂ {X : Type*} [AddCo
     (hB : ∀ x y, starRingEnd 𝕜 (B x y) = B y x) (hpos : ∀ x, x ≠ 0 → 0 < RCLike.re (B x x)) :
     B.toLinearMap₁₂.IsPosDef :=
   ⟨LinearMap.isSymm_def.2 hB, hpos⟩
+
+/-- A symmetric real bilinear form whose quadratic form is positive definite is positive definite as
+a sesquilinear form over `ℝ`. -/
+theorem BilinForm.IsSymm.isPosDef {V : Type*} [AddCommMonoid V] [Module ℝ V]
+    {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
+    (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef) : IsPosDef (𝕜 := ℝ) B where
+  isSymm := LinearMap.isSymm_def.2 fun x y ↦ by rw [conj_trivial, hB.eq]
+  re_apply_self_pos x hx := by
+    simpa only [RCLike.re_to_real, LinearMap.BilinMap.toQuadraticMap_apply] using hpos x hx
 
 open scoped ComplexOrder in
 /-- The diagonal values of a positive definite form are positive off the origin, in the order on `𝕜`
@@ -160,6 +173,11 @@ instance : InnerProductSpace 𝕜 (PairingSpace P) := InnerProductSpace.ofCore (
 @[simp]
 theorem inner_def (x y : W) : ⟪equiv P x, equiv P y⟫_𝕜 = P x y :=
   IsSymm.innerProductCore_inner (h := form P) _ _ x y
+
+/-- The norm of the pairing space is the square root of the real part of `P(x, x)`. -/
+@[simp]
+theorem norm_equiv (x : W) : ‖equiv P x‖ = √(RCLike.re (P x x)) := by
+  rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), inner_def]
 
 /-- The pairing of the projections to the line of `Θ` is the line pairing. -/
 theorem inner_starProjection (Θ Ξ Ξ' : W) :
